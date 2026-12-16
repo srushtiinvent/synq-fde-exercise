@@ -22,10 +22,17 @@ POST /events  (feed credential)                 POST /answers  (reader credentia
                                                       -> answered | conflicting_evidence | insufficient_evidence
 ```
 
+**Why it is safe with simultaneous requests** (Postgres default isolation, READ COMMITTED):
+
+- Same `event_id` twice: the primary key makes the second `INSERT` wait for the first transaction. If the first commits, the second becomes a retry or a 409; if it rolls back, the second proceeds as if it were first.
+- Different events for the same `(document, revision)`: the same mechanism on `document_revisions`.
+- Different revisions of one document: `INSERT ... ON CONFLICT DO UPDATE ... WHERE documents.revision < EXCLUDED.revision` locks the row and re-checks the `WHERE` against the latest committed version, so the highest revision wins whatever the arrival order.
+- Any error rolls back all four steps, so a failed request leaves nothing behind and can be resent.
+
 | File | What it does |
 |---|---|
 | `app/validation.py` | Event rules (required/forbidden fields, positive integer revision, unknown fields rejected) and the hashes used for retry and duplicate detection |
-| `app/ingest.py` | The ingest transaction; its docstring explains the concurrency guarantees |
+| `app/ingest.py` | The ingest transaction (4 steps above) |
 | `app/answers.py` | The evidence rules for answers |
 | `app/auth.py` | Bearer tokens; only SHA-256 hashes are stored; company and role come from the credential |
 | `app/main.py` | HTTP layer: status codes, JSON logs without content, `/healthz`, `/readyz` |
@@ -88,7 +95,7 @@ An unknown supplier and a supplier whose only evidence is hidden from the caller
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env            # fill in the connection strings (never commit .env)
-set -a && source .env && set +a
+export $(grep -v '^#' .env | xargs)   # load .env (plain `source` breaks on the & in Neon URLs)
 
 python -m scripts.migrate                  # uses MIGRATION_DATABASE_URL (direct connection)
 python -m scripts.create_credentials       # writes tokens to .credentials.local.json (git-ignored, mode 600)

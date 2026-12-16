@@ -39,10 +39,10 @@ is read from the `documents` table in Neon.
 
 ## Fixture replay on Neon
 
-First run, on the fresh Neon database:
+First run, on the fresh Neon database, from the app running locally with `DATABASE_URL` set to the Neon pooled URL (before the Render deploy):
 
 ```
-$ python -m scripts.replay fixtures/events.jsonl --url <service>
+$ python -m scripts.replay fixtures/events.jsonl --url http://localhost:8077
   1  alder_feed  evt-001        doc=terms-01   rev=1   upsert   -> 200 applied
   2  birch_feed  evt-001        doc=terms-01   rev=1   upsert   -> 200 applied
   3  alder_feed  evt-002        doc=terms-01   rev=3   upsert   -> 200 applied

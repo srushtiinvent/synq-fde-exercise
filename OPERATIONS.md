@@ -35,7 +35,7 @@ If they believe the answer is wrong, check, in order:
 
 ## Migration rehearsal
 
-<RECORDED RUN ON A NEON BRANCH GOES HERE: branch name, `scripts.migrate --status` output before and after, smoke result, branch deleted.>
+Done on a disposable Neon branch (`rehearsal`, created from `production`, deleted afterwards). The branch started identical to production (`0001_init` applied, 10 events); re-running `scripts.migrate` changed nothing; after dropping the schema, `--status` showed `PENDING`, `migrate` applied it, and a clean fixture replay plus `scripts.smoke` against an app pointed at the branch passed. Production was unchanged afterwards. Full output: [EVIDENCE.md](EVIDENCE.md#migration-rehearsal-on-a-neon-branch).
 
 ## Known gaps
 
@@ -57,4 +57,4 @@ If they believe the answer is wrong, check, in order:
 
 `tests/test_concurrency.py::test_shuffled_revisions_at_once_highest_wins`.
 
-The "read then write" version described above passes all 51 sequential tests. I swapped it in and ran the suite three times. Every run failed this test and the withdrawal-race test, and one run also failed the HTTP concurrency test. Two transactions both read revision 12, both decided their own revision was higher, and the lower one could commit last. Only a test with simultaneous transactions on separate connections shows this; a mock or a sequential test cannot.
+The "read then write" version described above passes all the sequential tests (51 at the time; the two fixture-replay tests were added later). I swapped it in and ran the suite three times. Every run failed this test and the withdrawal-race test, and one run also failed the HTTP concurrency test. Two transactions both read revision 12, both decided their own revision was higher, and the lower one could commit last. Only a test with simultaneous transactions on separate connections shows this; a mock or a sequential test cannot.
