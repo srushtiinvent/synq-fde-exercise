@@ -5,8 +5,8 @@ A small Python service that ingests a supplier-document feed and answers
 confidently when the evidence is missing, hidden from the caller, or contradictory.
 
 - **Stack:** Python 3.12, FastAPI, psycopg 3 (plain SQL, no ORM), Postgres (Neon when deployed), Docker.
-- **Live demo:** `<DEPLOYED_URL>` (Neon-backed; demo tokens shared privately).
-- **Operations note:** [OPERATIONS.md](OPERATIONS.md).
+- **Live demo:** https://synq-fde-exercise.onrender.com (Render, Ohio; Neon Postgres in AWS us-east-2; demo tokens shared privately). It runs on Render's free plan, so the first request after about 15 idle minutes can take up to a minute while it wakes.
+- **Operations note:** [OPERATIONS.md](OPERATIONS.md). **Deployment evidence** (smoke check, replay, migration rehearsal): [EVIDENCE.md](EVIDENCE.md).
 
 ## How it works
 
@@ -143,7 +143,7 @@ pytest -q -s tests/test_concurrency.py   # prints the actual statuses and final 
 docker compose down -v
 ```
 
-A Neon branch URL works as `TEST_DATABASE_URL` too.
+A Neon branch URL works as `TEST_DATABASE_URL` too. From far away (for example India to us-east-2), every test rebuilds the schema over the network, so the run takes about 15 minutes; set `PGCONNECT_TIMEOUT=20` so a stuck connection fails instead of hanging, and `DB_POOL_SIZE=30` so the 30-request HTTP concurrency test doesn't hit the pool's 10-second wait limit (which correctly returns `503 database_unavailable`).
 
 | Required case | Test |
 |---|---|
@@ -168,7 +168,7 @@ withdraw_race:        {'applied': 3, 'stale': 18}               final: (50, True
 
 | Piece | Where | Connection |
 |---|---|---|
-| App container (`Dockerfile`) | `<HOST>` | `DATABASE_URL` = Neon **pooled** URL (`-pooler` host) |
+| App container (`Dockerfile`) | Render web service (Docker, Ohio), health check `/healthz` | `DATABASE_URL` = Neon **pooled** URL (`-pooler` host) |
 | Migrations and credential setup | Run from a laptop or CI as a release step, never on app start | `MIGRATION_DATABASE_URL` = Neon **direct** URL |
 
 **Secrets** (both URLs) are set as environment variables in the host's dashboard and in a local git-ignored `.env`. Demo tokens exist only in `.credentials.local.json` and are shared privately. The database stores token hashes, and logs contain only identity, company, route, status and timing: never tokens, supplier names, excerpts or bodies.
@@ -181,7 +181,7 @@ withdraw_race:        {'applied': 3, 'stale': 18}               final: (50, True
 python -m scripts.migrate --status                      # what will run
 python -m scripts.migrate                               # direct URL
 # deploy the new image; /readyz returns 503 until every migration file is applied
-python -m scripts.smoke --url <DEPLOYED_URL>             # liveness, readiness (real Neon query), a reader answer, a role check
+python -m scripts.smoke --url https://synq-fde-exercise.onrender.com           # liveness, readiness (real Neon query), a reader answer, a role check
 ```
 
 **Migration rehearsal on a Neon branch.** Create a branch from production, point `MIGRATION_DATABASE_URL` at it, run `scripts.migrate`, run `scripts.smoke` against a local app using the branch, then delete the branch. See [OPERATIONS.md](OPERATIONS.md#migration-rehearsal) for the recorded run.
