@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: synq
+      POSTGRES_PASSWORD: local-only-password
+      POSTGRES_DB: synq
+    ports: ["5433:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "synq"]
+      interval: 2s
+      retries: 20
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://synq:local-only-password@db:5432/synq
+      MIGRATION_DATABASE_URL: postgresql://synq:local-only-password@db:5432/synq
+    ports: ["8000:8000"]
+    depends_on:
+      db:
+        condition: service_healthy

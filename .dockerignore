@@ -1,0 +1,10 @@
+.venv
+.venv.nosync
+.git
+__pycache__
+.pytest_cache
+.env
+.env.*
+.credentials*.json
+tests
+*.md
