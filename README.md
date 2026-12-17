@@ -219,4 +219,15 @@ curl -s localhost:8000/answers -H "Authorization: Bearer $TOKEN" -H 'content-typ
 
 ## Use of AI assistance
 
-<TO BE COMPLETED BY ME: be specific and honest about which parts Claude Code drafted, and which behaviours I checked myself, by reading the code and by running the tests and the replay.>
+I used Claude Code as a coding assistant for this exercise. I had four days, which was not enough to write every file by hand, so I used AI to speed up the drafting and spent my own time on the design, integration and checking.
+
+**How I used it**
+- I described the structure I wanted: the tables, the endpoints, the one-transaction-per-event design for ingestion, and what each function should do. Claude Code produced a rough first draft of the code from that.
+- I integrated the draft with the rest of the project, fixed the errors I found while running it, and added features on top of it.
+- Claude Code also helped draft the tests, scripts and parts of this documentation, which I reviewed and edited.
+
+**What I checked myself**
+- I read the ingest transaction step by step (claim the event_id, claim the document revision, the conditional upsert, store the outcome) and checked why simultaneous requests cannot overwrite a newer revision.
+- I ran the test suite and the fixture replay, and compared each result with the brief: applied, stale, retry, duplicate revision and the 409 conflict.
+- I checked the answers endpoint by hand: hidden suppliers look the same as missing ones, withdrawn documents are ignored, and conflicting evidence is reported instead of picking one answer.
+- I created a branch of the production database in Neon and used it to rehearse the migration and run the tests against a copy of real data, without touching production. I also set up the Neon project and the Render service myself; the results are recorded in [EVIDENCE.md](EVIDENCE.md).
